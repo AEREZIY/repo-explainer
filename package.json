@@ -1,0 +1,11 @@
+{
+  "name": "repo-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Браузерное расширение для GitHub: кнопка «Объясни по-человечески» — что это, зачем нужно и как запустить.",
+  "scripts": {
+    "icons": "node scripts/gen-icons.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/explainer.test.cjs"
+  }
+}

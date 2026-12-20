@@ -8,12 +8,14 @@
   const CACHE_PREFIX = 'repo-explainer:v1:';
   const CACHE_TTL = 30 * 60 * 1000;
   const MAX_README_CHARS = 400000;
+  const TOKEN_STORAGE_KEY = 'githubPersonalAccessToken';
   const HEADER_SELECTOR = '[data-testid="repo-header-actions"], ul.pagehead-actions';
   const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
 
   const ICON_TRIGGER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10.5h7"/><path d="M8.5 14h4.5"/></svg>';
   const ICON_SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2c.62 4.08 2.72 6.18 6.8 6.8-4.08.62-6.18 2.72-6.8 6.8-.62-4.08-2.72-6.18-6.8-6.8 4.08-.62 6.18-2.72 6.8-6.8Z"/><path d="M19 14.6c.32 2 1.4 3.08 3.4 3.4-2 .32-3.08 1.4-3.4 3.4-.32-2-1.4-3.08-3.4-3.4 2-.32 3.08-1.4 3.4-3.4Z" opacity=".88"/><path d="M5.4 15.6c.26 1.56 1.04 2.34 2.6 2.6-1.56.26-2.34 1.04-2.6 2.6-.26-1.56-1.04-2.34-2.6-2.6 1.56-.26 2.34-1.04 2.6-2.6Z" opacity=".88"/></svg>';
   const ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+  const ICON_KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7 2 2-2 2 1.5 1.5-2 2-1.5-1.5-3.9 3.9"/></svg>';
   const ICON_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5"/><path d="M12 17h.01"/></svg>';
   const ICON_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5 7.3 14.03 2.6 9.45l6.5-.95L12 2.6Z"/></svg>';
   const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -60,9 +62,28 @@
             <h2 id="re-title">Объясни по-человечески</h2>
             <a class="repo-link" data-ref="repoLink" target="_blank" rel="noopener noreferrer"></a>
           </div>
+          <button type="button" class="token-open-btn" data-ref="tokenSettingsBtn" aria-label="Настройки токена GitHub" aria-controls="re-token-settings" aria-expanded="false" title="Настроить токен GitHub">${ICON_KEY}<span>Токен</span></button>
           <button type="button" class="icon-btn" data-ref="closeBtn" aria-label="Закрыть" title="Закрыть (Esc)">${ICON_CLOSE}</button>
         </header>
         <div class="modal-body" data-ref="body" tabindex="-1">
+          <section class="token-settings" id="re-token-settings" data-ref="tokenSettings" aria-labelledby="token-title" hidden>
+            <button type="button" class="settings-back text-btn" data-ref="settingsBackBtn">← Назад</button>
+            <h3 class="token-title" id="token-title">Подключить GitHub</h3>
+            <p class="token-intro">Токен увеличивает лимит запросов и позволяет читать приватные репозитории, к которым у вас есть доступ.</p>
+            <ol class="token-steps">
+              <li>Откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">страницу создания токена GitHub</a> и выберите <strong>Fine-grained token</strong>.</li>
+              <li>Для приватных репозиториев выберите только нужные репозитории и разрешение <strong>Contents: Read-only</strong>. Для публичных обычно достаточно настроек по умолчанию.</li>
+              <li>Создайте токен, скопируйте его и вставьте в поле ниже. GitHub показывает токен только один раз.</li>
+            </ol>
+            <label class="token-label" for="re-token-input">Токен доступа</label>
+            <input class="token-input" id="re-token-input" data-ref="tokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-describedby="token-safety">
+            <div class="token-actions">
+              <button type="button" class="primary-btn token-save-btn" data-ref="saveTokenBtn">Сохранить и повторить</button>
+              <button type="button" class="text-btn token-remove-btn" data-ref="removeTokenBtn" hidden>Удалить токен</button>
+            </div>
+            <p class="token-status" data-ref="tokenStatus" role="status" aria-live="polite"></p>
+            <p class="token-safety" id="token-safety">Токен хранится в этом браузере и отправляется только на api.github.com. Не отправляйте его другим людям.</p>
+          </section>
           <div class="state state-loading" data-ref="loading" role="status">
             <div class="loading-head">
               <div class="spinner" aria-hidden="true"></div>
@@ -211,6 +232,35 @@
     }
     .icon-btn:hover { background: var(--re-bg-soft); color: var(--re-text); }
     .icon-btn svg { width: 18px; height: 18px; display: block; }
+    .token-open-btn {
+      flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px;
+      padding: 0 10px; border: 1px solid var(--re-border); border-radius: 9px; background: var(--re-bg-soft);
+      color: var(--re-text); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+    }
+    .token-open-btn:hover { border-color: var(--re-accent); color: var(--re-accent-2); }
+    .token-open-btn svg { width: 15px; height: 15px; display: block; }
+    .token-settings { max-width: 520px; margin: 0 auto; }
+    .settings-back { margin: -2px 0 12px -7px; }
+    .token-title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 700; color: var(--re-text); }
+    .token-intro { margin: 8px 0 12px; font-size: 14px; line-height: 1.5; color: var(--re-muted); }
+    .token-steps { display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; padding-left: 22px; color: var(--re-text); }
+    .token-steps li { padding-left: 2px; font-size: 13.5px; line-height: 1.5; }
+    .token-steps a { color: var(--re-accent-2); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .token-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 650; color: var(--re-text); }
+    .token-input {
+      display: block; box-sizing: border-box; width: 100%; height: 42px; padding: 0 12px;
+      border: 1px solid var(--re-border); border-radius: 9px; background: var(--re-bg); color: var(--re-text);
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 13px;
+      outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .token-input::placeholder { color: var(--re-muted); opacity: .75; }
+    .token-input:focus { border-color: var(--re-ring); box-shadow: 0 0 0 3px rgba(99, 102, 241, .2); }
+    .token-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+    .token-save-btn { margin-top: 0; }
+    .token-remove-btn { color: #e5534b; }
+    .token-status { min-height: 1.4em; margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--re-muted); }
+    .token-safety { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--re-border-soft); border-radius: 10px; background: var(--re-bg-soft); font-size: 12px; line-height: 1.5; color: var(--re-muted); overflow-wrap: anywhere; }
     .modal-body {
       flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
       padding: 18px 20px 20px; scrollbar-width: thin; scrollbar-color: var(--re-border) transparent;
@@ -341,7 +391,7 @@
     .text-btn:disabled { opacity: .45; cursor: default; }
     .text-btn svg { width: 13px; height: 13px; display: block; }
 
-    .icon-btn:focus-visible, .copy-btn:focus-visible, .primary-btn:focus-visible, .text-btn:focus-visible, .repo-link:focus-visible {
+    .icon-btn:focus-visible, .token-open-btn:focus-visible, .token-input:focus-visible, .copy-btn:focus-visible, .primary-btn:focus-visible, .text-btn:focus-visible, .repo-link:focus-visible {
       outline: 2px solid var(--re-ring); outline-offset: 2px;
     }
 
@@ -359,6 +409,8 @@
       .modal-foot { padding: 9px 16px calc(9px + env(safe-area-inset-bottom, 0px)); }
       .brand { width: 36px; height: 36px; border-radius: 11px; }
       .head-text h2 { font-size: 15px; }
+      .token-open-btn { width: 36px; padding: 0; }
+      .token-open-btn span { display: none; }
       .point { padding: 13px 13px; gap: 11px; }
       .source-note { font-size: 11px; }
     }
@@ -389,12 +441,42 @@
   let previousBodyOverflow = '';
   let lastCommands = [];
   let copyTimer = null;
+  let currentView = 'loading';
   let state = { key: null, status: 'idle', result: null };
 
   // ---------- helpers ----------
 
   function cacheKey(repo) {
     return (repo.owner + '/' + repo.repo).toLowerCase();
+  }
+
+  function getExtensionStorage() {
+    const extensionApi = globalThis.browser || globalThis.chrome;
+    return extensionApi && extensionApi.storage && extensionApi.storage.local;
+  }
+
+  async function readSavedGithubToken() {
+    try {
+      const storage = getExtensionStorage();
+      if (!storage) return '';
+      const values = await storage.get(TOKEN_STORAGE_KEY);
+      const token = values && values[TOKEN_STORAGE_KEY];
+      return typeof token === 'string' ? token.trim() : '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  async function writeSavedGithubToken(token) {
+    const storage = getExtensionStorage();
+    if (!storage) throw new Error('Хранилище расширения недоступно. Перезагрузите расширение и попробуйте снова.');
+    await storage.set({ [TOKEN_STORAGE_KEY]: token });
+  }
+
+  async function removeSavedGithubToken() {
+    const storage = getExtensionStorage();
+    if (!storage) throw new Error('Хранилище расширения недоступно. Перезагрузите расширение и попробуйте снова.');
+    await storage.remove(TOKEN_STORAGE_KEY);
   }
 
   function isAbortError(err) {
@@ -578,6 +660,13 @@
       overlay: shadow.querySelector('.overlay'),
       modal: shadow.querySelector('.modal'),
       repoLink: q('repoLink'),
+      tokenSettingsBtn: q('tokenSettingsBtn'),
+      tokenSettings: q('tokenSettings'),
+      settingsBackBtn: q('settingsBackBtn'),
+      tokenInput: q('tokenInput'),
+      saveTokenBtn: q('saveTokenBtn'),
+      removeTokenBtn: q('removeTokenBtn'),
+      tokenStatus: q('tokenStatus'),
       closeBtn: q('closeBtn'),
       body: q('body'),
       loading: q('loading'),
@@ -599,6 +688,19 @@
     };
 
     refs.closeBtn.addEventListener('click', closeModal);
+    refs.tokenSettingsBtn.addEventListener('click', () => {
+      if (refs.tokenSettings.hidden) showTokenSettings();
+      else closeTokenSettings();
+    });
+    refs.settingsBackBtn.addEventListener('click', closeTokenSettings);
+    refs.saveTokenBtn.addEventListener('click', saveGithubTokenFromUi);
+    refs.removeTokenBtn.addEventListener('click', removeGithubTokenFromUi);
+    refs.tokenInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        saveGithubTokenFromUi();
+      }
+    });
     refs.overlay.addEventListener('mousedown', (event) => {
       if (event.target === refs.overlay) closeModal();
     });
@@ -632,7 +734,7 @@
 
   function getFocusable() {
     if (!refs) return [];
-    return Array.from(refs.shadow.querySelectorAll('button:not([disabled]), a[href]')).filter((el) => !el.hidden && el.getClientRects().length > 0);
+    return Array.from(refs.shadow.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href]')).filter((el) => !el.hidden && el.getClientRects().length > 0);
   }
 
   function onKeyDown(event) {
@@ -695,6 +797,7 @@
 
   function closeModal() {
     if (!refs || !modalHost || refs.overlay.hidden) return;
+    if (!refs.tokenSettings.hidden) closeTokenSettings();
     refs.overlay.hidden = true;
     unlockScroll();
     document.removeEventListener('keydown', onKeyDown, true);
@@ -808,11 +911,85 @@
 
   function setView(view) {
     if (!refs) return;
+    currentView = view;
+    refs.tokenSettings.hidden = true;
+    refs.tokenSettingsBtn.setAttribute('aria-expanded', 'false');
     refs.loading.hidden = view !== 'loading';
     refs.error.hidden = view !== 'error';
     refs.result.hidden = view !== 'result';
     refs.body.setAttribute('aria-busy', view === 'loading' ? 'true' : 'false');
     refs.rereadBtn.disabled = view === 'loading';
+    refs.rereadBtn.hidden = false;
+  }
+
+  async function showTokenSettings() {
+    if (!refs) return;
+    refs.loading.hidden = true;
+    refs.error.hidden = true;
+    refs.result.hidden = true;
+    refs.tokenSettings.hidden = false;
+    refs.tokenSettingsBtn.setAttribute('aria-expanded', 'true');
+    refs.rereadBtn.hidden = true;
+    refs.body.setAttribute('aria-busy', 'false');
+    refs.tokenInput.value = '';
+    refs.tokenStatus.textContent = '';
+    refs.removeTokenBtn.hidden = true;
+    refs.tokenInput.focus({ preventScroll: true });
+
+    const savedToken = await readSavedGithubToken();
+    if (!refs || refs.tokenSettings.hidden) return;
+    if (savedToken) {
+      refs.tokenStatus.textContent = 'Токен уже сохранён. Введите новый, если хотите заменить его.';
+      refs.removeTokenBtn.hidden = false;
+    }
+  }
+
+  function closeTokenSettings() {
+    if (!refs || refs.tokenSettings.hidden) return;
+    refs.tokenInput.value = '';
+    setView(currentView);
+    refs.tokenSettingsBtn.focus({ preventScroll: true });
+  }
+
+  async function saveGithubTokenFromUi() {
+    if (!refs) return;
+    const token = refs.tokenInput.value.trim();
+    if (!token) {
+      refs.tokenStatus.textContent = 'Вставьте токен в поле выше.';
+      refs.tokenInput.focus({ preventScroll: true });
+      return;
+    }
+    refs.saveTokenBtn.disabled = true;
+    refs.tokenStatus.textContent = 'Сохраняю токен…';
+    try {
+      await writeSavedGithubToken(token);
+      refs.tokenInput.value = '';
+      refs.tokenStatus.textContent = 'Токен сохранён. Повторяю запрос к GitHub…';
+      refs.removeTokenBtn.hidden = false;
+      const repo = Core.parseRepoFromUrl(location.href);
+      closeTokenSettings();
+      if (repo) await loadExplanation(repo, { force: true });
+    } catch (err) {
+      refs.tokenStatus.textContent = err && err.message ? err.message : 'Не удалось сохранить токен. Попробуйте ещё раз.';
+    } finally {
+      if (refs) refs.saveTokenBtn.disabled = false;
+    }
+  }
+
+  async function removeGithubTokenFromUi() {
+    if (!refs) return;
+    refs.removeTokenBtn.disabled = true;
+    refs.tokenStatus.textContent = 'Удаляю токен…';
+    try {
+      await removeSavedGithubToken();
+      refs.tokenInput.value = '';
+      refs.removeTokenBtn.hidden = true;
+      refs.tokenStatus.textContent = 'Токен удалён из хранилища расширения.';
+    } catch (err) {
+      refs.tokenStatus.textContent = err && err.message ? err.message : 'Не удалось удалить токен.';
+    } finally {
+      if (refs) refs.removeTokenBtn.disabled = false;
+    }
   }
 
   function renderError(message) {
@@ -871,12 +1048,15 @@
   // ---------- network ----------
 
   function statusToError(status, headers) {
+    if (status === 401) {
+      return new ExplainerError('GitHub не принял токен. Откройте настройки токена, проверьте его или сохраните новый.', 'unauthorized');
+    }
     if (status === 404) {
       return new ExplainerError('Репозиторий не найден. Возможно, он приватный или удалён: без токена GitHub API отдаёт только публичные репозитории.', 'not_found');
     }
     const remaining = headers && typeof headers.get === 'function' ? headers.get('x-ratelimit-remaining') : null;
     if ((status === 403 || status === 429) && remaining === '0') {
-      return new ExplainerError('GitHub временно ограничил число запросов (60 в час без входа). Попробуйте через несколько минут.', 'rate_limit');
+      return new ExplainerError('Лимит запросов GitHub закончился. Подождите его обновления или добавьте токен через кнопку «Токен» выше.', 'rate_limit');
     }
     if (status === 403 || status === 429) {
       return new ExplainerError('GitHub отклонил запрос: возможно, сработало ограничение на число обращений. Попробуйте чуть позже.', 'forbidden');
@@ -902,6 +1082,10 @@
     try {
       const headers = {};
       if (opts.accept) headers.Accept = opts.accept;
+      if (new URL(url).origin === 'https://api.github.com') {
+        const token = await readSavedGithubToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+      }
       return await fetch(url, {
         method: 'GET',
         headers,
